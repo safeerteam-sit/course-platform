@@ -24,8 +24,12 @@ export function Navbar() {
   return (
     <header className="glass sticky top-0 z-40 border-b border-line/70">
       <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
-        <Link to="/" onClick={closeMenu} className="flex items-center gap-3">
-          <SafeerLogo size="md" variant="full" />
+        <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5">
+          <SafeerLogo size="md" variant="mark" />
+          <span className="flex flex-col leading-none">
+            <span className="font-display text-xl font-black tracking-tight text-ink">سفير</span>
+            <span className="mt-1 text-[10px] font-bold text-ink-soft">لتطوير الأعمال والتسويق</span>
+          </span>
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="التنقل الرئيسي">
@@ -33,7 +37,7 @@ export function Navbar() {
             الرئيسية
           </Link>
           <Link to="/courses" className={`${navLinkClass} ${isCourses ? "bg-cream-2 text-ink!" : ""}`}>
-            الكورسات
+            البرامج
           </Link>
           <button type="button" onClick={() => goToSection("why")} className={navLinkClass}>
             لماذا نحن
@@ -135,7 +139,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            aria-label={`السلة، ${cartIds.length} كورس`}
+            aria-label={`السلة، ${cartIds.length} برنامج`}
             className="relative grid size-11 place-items-center rounded-full bg-brand text-cream shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-dark"
           >
             <ShoppingBag className="size-5" />
@@ -165,7 +169,7 @@ export function Navbar() {
               الرئيسية
             </Link>
             <Link to="/courses" onClick={closeMenu} className={`${navLinkClass} py-3`}>
-              الكورسات
+              البرامج
             </Link>
             <button
               type="button"

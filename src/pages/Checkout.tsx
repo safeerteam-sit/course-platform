@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowRight, CircleCheck, ImagePlus, LoaderCircle, MessageCircle, Smartphone, TriangleAlert, Wallet, X } from "lucide-react";
+import { ArrowRight, CircleCheck, ImagePlus, LoaderCircle, MessageCircle, TriangleAlert, X } from "lucide-react";
 import { CopyButton } from "../components/CopyButton";
 import { CourseCover } from "../components/CourseCover";
+import { activePaymentRoutes } from "../components/PaymentMethods";
 import { Badge, btn } from "../components/ui";
 import { siteConfig } from "../config";
 import { useStore } from "../context/StoreContext";
@@ -10,51 +11,6 @@ import { submitOrder } from "../lib/orders";
 import { Link } from "../lib/router";
 import { isDemoMode } from "../lib/supabase";
 import type { PaymentMethod } from "../types";
-
-interface MethodInfo {
-  id: PaymentMethod;
-  label: string;
-  hint: string;
-  icon: typeof Wallet;
-  fields: { label: string; value: string }[];
-  holder: string;
-  sample: boolean;
-}
-
-/** طرق الدفع المضبوطة في config. وفي الوضع التجريبي فقط نعرض بيانات توضيحية إن كانت فارغة. */
-function getMethods(): MethodInfo[] {
-  const { vodafoneCash, instapay } = siteConfig.payment;
-  const list: MethodInfo[] = [];
-
-  const vf = vodafoneCash.number.trim();
-  if (vf || isDemoMode) {
-    list.push({
-      id: "vodafone_cash",
-      label: "فودافون كاش",
-      hint: "تحويل إلى محفظة",
-      icon: Smartphone,
-      fields: [{ label: "رقم المحفظة", value: vf || "01XXXXXXXXX" }],
-      holder: vodafoneCash.holder,
-      sample: !vf,
-    });
-  }
-
-  const ip = instapay.address.trim();
-  if (ip || isDemoMode) {
-    const fields = [{ label: "عنوان الدفع (IPA)", value: ip || "name@instapay" }];
-    if (instapay.phone.trim()) fields.push({ label: "أو رقم الهاتف", value: instapay.phone.trim() });
-    list.push({
-      id: "instapay",
-      label: "إنستاباي",
-      hint: "تحويل لحظي من البنك",
-      icon: Wallet,
-      fields,
-      holder: instapay.holder,
-      sample: !ip,
-    });
-  }
-  return list;
-}
 
 const inputClass =
   "w-full rounded-2xl border border-line bg-cream px-4 py-3.5 text-[15px] placeholder:text-ink-soft/60 focus:border-brand focus:outline-none";
@@ -69,8 +25,8 @@ function StepHeading({ n, title }: { n: number; title: string }) {
 }
 
 export function Checkout() {
-  const { cartCourses, clearCart } = useStore();
-  const methods = useMemo(getMethods, []);
+  const { cartCourses, clearCart, config } = useStore();
+  const methods = useMemo(() => activePaymentRoutes(config), [config]);
 
   const [method, setMethod] = useState<PaymentMethod | null>(methods.length === 1 ? methods[0].id : null);
   const [form, setForm] = useState({ name: "", phone: "", email: "", ref: "" });
@@ -116,7 +72,10 @@ export function Checkout() {
     if (form.name.trim().length < 2) return setError("من فضلك اكتب اسمك الكامل.");
     if (form.phone.replace(/\D/g, "").length < 10) return setError("من فضلك اكتب رقم هاتف صحيحاً (يفضّل رقم واتساب).");
     if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) return setError("البريد الإلكتروني غير صحيح.");
-    if (!file) return setError("ارفع صورة إيصال التحويل لإتمام الطلب.");
+    if (!file)
+      return setError(
+        method === "visa" ? "ارفع صورة تأكيد الدفع بالبطاقة لإتمام الطلب." : "ارفع صورة إيصال التحويل لإتمام الطلب.",
+      );
 
     setError("");
     setSubmitting(true);
@@ -203,22 +162,29 @@ export function Checkout() {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
         <h1 className="font-display text-3xl font-extrabold">سلتك فارغة</h1>
-        <p className="mt-3 text-ink-soft">أضف كورساً واحداً على الأقل لإتمام الطلب.</p>
+        <p className="mt-3 text-ink-soft">أضف برنامجاً واحداً على الأقل لإتمام الطلب.</p>
         <Link to="/courses" className={btn("primary", "lg", "mt-8")}>
-          تصفّح الكورسات
+          تصفّح البرامج
         </Link>
       </div>
     );
   }
 
-  /* ───────────── لا توجد طريقة دفع مضبوطة ───────────── */
+  /* ───────────── لا توجد طريقة دفع مضبوطة بعد ───────────── */
   if (methods.length === 0) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
         <TriangleAlert className="mx-auto size-12 text-gold-ink" strokeWidth={1.5} />
-        <h1 className="mt-4 font-display text-3xl font-extrabold">طرق الدفع قيد الإعداد</h1>
-        <p className="mt-3 leading-8 text-ink-soft">تواصل معنا عبر واتساب وسنزوّدك ببيانات الدفع لإتمام اشتراكك.</p>
-        <a href={`https://wa.me/${siteConfig.whatsappNumber}`} target="_blank" rel="noopener noreferrer" className={btn("primary", "lg", "mt-8")}>
+        <h1 className="mt-4 font-display text-3xl font-extrabold">الدفع بالتنسيق معنا</h1>
+        <p className="mt-3 leading-8 text-ink-soft">
+          لم تُضبط طرق الدفع على الموقع بعد. تواصل معنا على واتساب ونرسل لك بيانات التحويل ونفعّل اشتراكك.
+        </p>
+        <a
+          href={`https://wa.me/${config.whatsappNumber}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={btn("primary", "lg", "mt-8")}
+        >
           <MessageCircle className="size-5" /> تواصل عبر واتساب
         </a>
       </div>
@@ -238,7 +204,7 @@ export function Checkout() {
         <div className="mt-6 flex items-start gap-3 rounded-2xl bg-gold-tint px-5 py-4 text-sm leading-7 text-gold-ink">
           <TriangleAlert className="mt-1 size-5 shrink-0" />
           <p>
-            <strong>وضع تجريبي:</strong> لم يُربط Supabase بعد، فالطلبات تُحفظ في متصفحك فقط، وأرقام الدفع الظاهرة أمثلة.
+            <strong>وضع تجريبي:</strong> لم يُربط Supabase بعد، فالطلبات تُحفظ في متصفحك فقط. لا تُرسل أي مبلغ قبل أن تصلك بيانات الدفع الحقيقية.
           </p>
         </div>
       )}
@@ -249,7 +215,7 @@ export function Checkout() {
           <section className="rounded-[2rem] border border-line bg-cream-2/60 p-6 md:p-8">
             <StepHeading n={1} title="حوّل المبلغ" />
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="طريقة الدفع">
+            <div className="mt-6 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="طريقة الدفع">
               {methods.map((m) => {
                 const Icon = m.icon;
                 const active = m.id === method;
@@ -278,30 +244,57 @@ export function Checkout() {
 
             {selected && (
               <div className="mt-6 animate-pop rounded-3xl border border-brand/20 bg-cream p-5 md:p-6">
-                <p className="text-sm text-ink-soft">المبلغ المطلوب تحويله بالضبط</p>
+                <p className="text-sm text-ink-soft">{selected.id === "visa" ? "المبلغ المطلوب دفعه بالبطاقة" : "المبلغ المطلوب تحويله بالضبط"}</p>
                 <p className="mt-1 font-display text-4xl font-black text-brand">{total.toLocaleString("en-US")} ج.م</p>
 
                 <div className="mt-5 space-y-3">
-                  {selected.fields.map((field) => (
-                    <div key={field.label} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream-2 px-4 py-3">
+                  {selected.value ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream-2 px-4 py-3">
                       <div>
-                        <p className="text-xs text-ink-soft">{field.label}</p>
-                        <p dir="ltr" className="text-start font-display text-xl font-extrabold tracking-wide">
-                          {field.value}
+                        <p className="text-xs text-ink-soft">{selected.fieldLabel}</p>
+                        <p dir="ltr" className="text-start font-display text-xl font-extrabold tracking-wide break-all">
+                          {selected.value}
                         </p>
                       </div>
-                      <CopyButton value={field.value} />
+                      <CopyButton value={selected.value} />
                     </div>
-                  ))}
-                  {selected.holder && (
+                  ) : (
+                    <div className="rounded-2xl border border-dashed border-line bg-cream-2/60 px-4 py-3">
+                      <p className="text-sm font-semibold text-ink-soft">{selected.fieldLabel}: لم يُضبط بعد</p>
+                      <p className="mt-1 text-xs leading-6 text-ink-soft">
+                        تُضاف هذه البيانات قبل الإطلاق. إلى أن ذلك الحين تواصل معنا على واتساب لنرسل لك بيانات الدفع.
+                      </p>
+                    </div>
+                  )}
+                  {selected.value && selected.holder && (
                     <p className="text-sm text-ink-soft">
                       باسم: <strong className="text-ink">{selected.holder}</strong>
                     </p>
                   )}
+                  {selected.value.startsWith("http") && (
+                    <a
+                      href={selected.value}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={btn("primary", "md", "w-full")}
+                    >
+                      افتح صفحة الدفع بالبطاقة
+                    </a>
+                  )}
+                  <ol className="space-y-1.5 text-sm leading-7 text-ink-soft">
+                    {selected.steps.map((step, index) => (
+                      <li key={step} className="flex gap-2">
+                        <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-cream-3 text-[11px] font-bold text-ink">
+                          {index + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
 
                 <ul className="mt-5 space-y-2 border-t border-line pt-4 text-sm leading-7 text-ink-soft">
-                  {siteConfig.payment.notes.map((note) => (
+                  {(selected.id === "visa" ? [] : config.payment.notes).map((note) => (
                     <li key={note} className="flex gap-2">
                       <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-gold" /> {note}
                     </li>
@@ -363,7 +356,9 @@ export function Checkout() {
             </div>
 
             <div className="mt-6">
-              <span className="mb-1.5 block text-sm font-medium">صورة إيصال التحويل</span>
+              <span className="mb-1.5 block text-sm font-medium">
+                {method === "visa" ? "صورة تأكيد الدفع بالبطاقة" : "صورة إيصال التحويل"}
+              </span>
 
               {file && preview ? (
                 <div className="flex items-center gap-4 rounded-3xl border border-brand/30 bg-cream p-3">
@@ -444,7 +439,7 @@ export function Checkout() {
             <span className="text-ink-soft">الإجمالي</span>
             <span className="font-display text-2xl font-black text-brand">{total.toLocaleString("en-US")} ج.م</span>
           </div>
-          <p className="mt-3 text-xs leading-6 text-ink-soft">الدفع يتم بالجنيه المصري عبر فودافون كاش أو إنستاباي فقط.</p>
+          <p className="mt-3 text-xs leading-6 text-ink-soft">الدفع يتم بالجنيه المصري: بطاقة فيزا، أو فودافون كاش، أو إنستاباي.</p>
         </aside>
       </form>
     </div>

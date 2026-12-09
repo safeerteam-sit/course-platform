@@ -97,6 +97,15 @@ body {
   backdrop-filter: blur(16px) saturate(1.4);
 }
 
+/* على الموبايل الشريط العلوي معتم تماماً: لا يظهر نص الصفحة من تحته */
+@media (max-width: 767px) {
+  header.glass {
+    background: rgb(246 241 233 / 0.98);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
 .glass-card {
   background: rgb(246 241 233 / 0.85);
   -webkit-backdrop-filter: blur(14px);

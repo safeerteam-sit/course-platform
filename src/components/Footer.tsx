@@ -15,7 +15,7 @@ export function Footer() {
     <footer className="mt-24 border-t border-line bg-cream-2/60">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
         <div>
-          <SafeerLogo size="lg" variant="full" />
+          <SafeerLogo size="xl" variant="full" />
           <p className="mt-4 max-w-sm text-sm leading-7 text-ink-soft">{siteConfig.tagline}</p>
         </div>
 
@@ -29,7 +29,7 @@ export function Footer() {
             </li>
             <li>
               <Link to="/courses" className="hover:text-brand">
-                كل الكورسات
+                كل البرامج
               </Link>
             </li>
             <li>

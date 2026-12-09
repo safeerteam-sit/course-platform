@@ -52,7 +52,7 @@ export function Instructor() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/courses" className={btn("primary", "lg")}>
-                شاهد الكورسات <ArrowLeft className="size-5" />
+                شاهد البرامج <ArrowLeft className="size-5" />
               </Link>
               <a
                 href={`https://wa.me/${siteConfig.whatsappNumber}`}
@@ -113,7 +113,7 @@ export function Instructor() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 pb-8 md:px-8">
-        <SectionHeading eyebrow="كورساتي" title="الكورسات التي أقدّمها" />
+        <SectionHeading eyebrow="برامجي" title="البرامج التي أقدّمها" />
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
             <CourseCard key={course.id} course={course} />

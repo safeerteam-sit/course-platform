@@ -2,9 +2,22 @@ export type CategoryId = "ai" | "marketing" | "business";
 
 export type CoverIcon = "sparkles" | "megaphone" | "video" | "search" | "briefcase";
 
+/** أكواد العملات المعتمدة: لكل برنامج سعره المحدد في كل عملة على حدة. */
+export type CurrencyCode = "EGP" | "SAR" | "AED";
+
+export interface Lesson {
+  /** معرّف الدرس داخل الكورس. يُستخدم في التحقق من الاستحقاق وربط الفيديو */
+  id: string;
+  title: string;
+  /** مفتاح ملف الفيديو في مخزن الوسائط (R2). اتركه فارغاً حتى يُرفع الفيديو */
+  videoKey?: string;
+  /** مدة الدرس بالدقائق (اختياري) */
+  minutes?: number;
+}
+
 export interface Unit {
   title: string;
-  lessons: string[];
+  lessons: Lesson[];
 }
 
 export interface Course {
@@ -15,26 +28,26 @@ export interface Course {
   /** فقرات الوصف التفصيلي */
   longDescription: string[];
   category: CategoryId;
-  /** السعر بالجنيه المصري (العملة الأساسية) */
+  /** السعر بالجنيه المصري (العملة الأساسية، وعليها تُحسب الطلبات) */
   price: number;
-  oldPrice?: number;
+  /** أسعار محددة يدوياً في العملات الأخرى. لا تُحوَّل من الجنيه */
+  prices: Partial<Record<CurrencyCode, number>>;
   duration: string;
-  level: string;
+  /** صيغة الحضور كما هي معلنة: أونلاين، أو أونلاين أو حضوريًا */
+  format: string;
   featured?: boolean;
   /** مميزات تظهر على البطاقة */
   features: string[];
-  /** ما سيتعلمه المتدرب */
+  /** ما سيتعلمه المتدرب (يختفي القسم إن كان فارغاً) */
   outcomes: string[];
   curriculum: Unit[];
   theme: { from: string; to: string; icon: CoverIcon };
 }
 
 export interface Currency {
-  code: string;
+  code: CurrencyCode;
   label: string;
   symbol: string;
-  /** سعر التحويل من الجنيه المصري */
-  rate: number;
 }
 
 export interface Testimonial {
@@ -46,7 +59,7 @@ export interface Testimonial {
 
 /* ───────────── الطلبات والدفع ───────────── */
 
-export type PaymentMethod = "vodafone_cash" | "instapay";
+export type PaymentMethod = "visa" | "vodafone_cash" | "instapay";
 export type OrderStatus = "pending" | "confirmed" | "rejected";
 
 /** لقطة من الكورس وقت الطلب (حتى لا يتأثر الطلب بتغيّر السعر لاحقاً) */

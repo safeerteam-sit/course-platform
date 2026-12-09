@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { ArrowLeft, ShoppingBag, Trash2, X } from "lucide-react";
 import { useStore } from "../context/StoreContext";
 import { useEscape, useLockBodyScroll } from "../hooks/overlay";
-import { formatPrice } from "../lib/format";
+import { coursePrice, formatPrice } from "../lib/format";
 import { Link } from "../lib/router";
 import { CourseCover } from "./CourseCover";
 import { btn } from "./ui";
@@ -14,6 +14,7 @@ export function CartDrawer() {
   useLockBodyScroll(cartOpen);
   useEscape(cartOpen, close);
 
+  const total = cartCourses.reduce((sum, course) => sum + (coursePrice(course, currency) ?? 0), 0);
   const totalEgp = cartCourses.reduce((sum, course) => sum + course.price, 0);
 
   return (
@@ -51,9 +52,9 @@ export function CartDrawer() {
               <ShoppingBag className="size-9" strokeWidth={1.5} />
             </div>
             <p className="font-display text-lg font-bold">سلتك فارغة</p>
-            <p className="text-sm leading-7 text-ink-soft">تصفّح الكورسات وأضف ما يناسبك لتبدأ رحلتك.</p>
+            <p className="text-sm leading-7 text-ink-soft">تصفّح البرامج وأضف ما يناسبك لتبدأ رحلتك.</p>
             <Link to="/courses" onClick={close} className={btn("primary", "md")}>
-              تصفّح الكورسات
+              تصفّح البرامج
             </Link>
           </div>
         ) : (
@@ -64,7 +65,11 @@ export function CartDrawer() {
                   <CourseCover course={course} compact className="size-16 shrink-0 rounded-2xl" />
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm leading-6 font-semibold">{course.title}</p>
-                    <p className="mt-1 text-sm font-bold text-brand">{formatPrice(course.price, currency)}</p>
+                    <p className="mt-1 text-sm font-bold text-brand">
+                      {coursePrice(course, currency) != null
+                        ? formatPrice(coursePrice(course, currency) as number, currency)
+                        : `لا يوجد سعر بـ${currency.label}`}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -81,11 +86,11 @@ export function CartDrawer() {
             <div className="space-y-3 border-t border-line bg-cream-2/50 px-6 py-5">
               <div className="flex items-center justify-between">
                 <span className="text-ink-soft">الإجمالي</span>
-                <span className="font-display text-2xl font-extrabold text-brand">{formatPrice(totalEgp, currency)}</span>
+                <span className="font-display text-2xl font-extrabold text-brand">{formatPrice(total, currency)}</span>
               </div>
               {currency.code !== "EGP" && (
                 <p className="text-xs leading-6 text-ink-soft">
-                  الدفع يتم بالجنيه المصري: {totalEgp.toLocaleString("en-US")} ج.م (السعر بالعملة الأخرى تقريبي).
+                  الدفع يتم بالجنيه المصري: {totalEgp.toLocaleString("en-US")} ج.م.
                 </p>
               )}
 

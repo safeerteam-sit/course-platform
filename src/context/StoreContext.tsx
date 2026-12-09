@@ -48,6 +48,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         fetchSiteConfig()
       ]);
       setCourses(fetchedCourses);
+      // جسر حي: أي مكوّن يقرأ siteConfig مباشرة (روابط واتساب…) يرى ما حُفظ من لوحة التحكم بعد التحديث
+      Object.assign(defaultSiteConfig, fetchedConfig);
       setConfig(fetchedConfig);
     } catch (e) {
       console.error("Error loading store data:", e);

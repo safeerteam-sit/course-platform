@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, ShoppingBag } from "lucide-react";
 import { useStore } from "../context/StoreContext";
-import { discountPercent, formatPrice } from "../lib/format";
+import { coursePrice, formatPrice } from "../lib/format";
 import { Link } from "../lib/router";
 import type { Course } from "../types";
 import { CourseCover } from "./CourseCover";
@@ -9,7 +9,7 @@ import { Badge, btn } from "./ui";
 /** بانر كبير لكورس مميّز (على غرار بانرات المتاجر) */
 export function FeaturedBanner({ course, flip = false }: { course: Course; flip?: boolean }) {
   const { currency, addToCart, has, setCartOpen } = useStore();
-  const pct = discountPercent(course.price, course.oldPrice);
+  const price = coursePrice(course, currency);
   const inCart = has(course.id);
 
   return (
@@ -20,8 +20,8 @@ export function FeaturedBanner({ course, flip = false }: { course: Course; flip?
 
       <div className="flex flex-col justify-center gap-5 p-7 md:p-12">
         <div className="flex flex-wrap items-center gap-2">
-          {pct > 0 && <Badge tone="orange">خصم {pct}% لفترة محدودة</Badge>}
-          <Badge tone="brand">{course.level}</Badge>
+          <Badge tone="brand">{course.format}</Badge>
+          <Badge tone="neutral">{course.duration}</Badge>
         </div>
 
         <h3 className="font-display text-2xl leading-snug font-extrabold text-balance md:text-3xl group-hover:text-[#EA580C] transition-colors">{course.title}</h3>
@@ -38,17 +38,21 @@ export function FeaturedBanner({ course, flip = false }: { course: Course; flip?
           ))}
         </ul>
 
-        <div className="flex items-baseline gap-3">
-          <span className="font-display text-3xl font-black text-transparent bg-clip-text bg-linear-to-r from-brand via-[#8B5CF6] to-[#EA580C]">{formatPrice(course.price, currency)}</span>
-          {course.oldPrice && course.oldPrice > course.price && (
-            <span className="text-ink-soft/75 line-through">{formatPrice(course.oldPrice, currency)}</span>
+        <div className="flex flex-wrap items-baseline gap-3">
+          {price != null ? (
+            <span className="font-display text-3xl font-black text-transparent bg-clip-text bg-linear-to-r from-brand via-[#8B5CF6] to-[#EA580C]">
+              {formatPrice(price, currency)}
+            </span>
+          ) : (
+            <span className="font-display text-lg font-bold text-ink-soft">لا يوجد سعر بـ{currency.label}</span>
           )}
+          <span className="text-xs text-ink-soft">السعر النهائي يُثبَّت عند التسجيل</span>
         </div>
 
         <div className="flex flex-wrap gap-3">
           {inCart ? (
             <button type="button" onClick={() => setCartOpen(true)} className={btn("outline", "md")}>
-              <Check className="size-4" /> الكورس في سلتك
+              <Check className="size-4" /> البرنامج في سلتك
             </button>
           ) : (
             <button type="button" onClick={() => addToCart(course.id)} className={btn("gradient", "md")}>

@@ -4,6 +4,7 @@ import { Accordion } from "../components/Accordion";
 import { CourseCard } from "../components/CourseCard";
 import { FeaturedBanner } from "../components/FeaturedBanner";
 import { Hero } from "../components/Hero";
+import { PaymentMethods } from "../components/PaymentMethods";
 import { Reveal } from "../components/motion";
 import { StatsBar } from "../components/StatsBar";
 import { SectionHeading, btn } from "../components/ui";
@@ -27,7 +28,7 @@ export function Home() {
   const featured = courses.filter((course) => course.featured);
 
   useEffect(() => {
-    document.title = `${siteConfig.name} | كورسات التسويق الرقمي والذكاء الاصطناعي`;
+    document.title = `${siteConfig.name} | برامج التسويق الرقمي والذكاء الاصطناعي`;
   }, []);
 
   return (
@@ -41,7 +42,7 @@ export function Home() {
       {/* الكورسات المميزة */}
       <section id="featured" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 md:px-8 md:py-28">
         <Reveal>
-          <SectionHeading eyebrow="الأكثر طلباً" title="كورسات مختارة لتبدأ بها" subtitle="اخترنا لك أبرز الكورسات التي تناسب من يريد نتائج عملية سريعة." />
+          <SectionHeading eyebrow="الأكثر طلباً" title="برامج مختارة لتبدأ بها" subtitle="اخترنا لك أبرز البرامج التي تناسب من يريد نتائج عملية سريعة." />
         </Reveal>
         <div className="mt-12 space-y-8">
           {featured.map((course, index) => (
@@ -55,7 +56,7 @@ export function Home() {
       {/* كل الكورسات */}
       <section id="courses" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-20 md:px-8 md:pb-28">
         <Reveal>
-          <SectionHeading eyebrow="الكورسات" title="كل الكورسات في مكان واحد" subtitle="تسويق إلكتروني، ذكاء اصطناعي، وإدارة أعمال: اختر مجالك وابدأ." />
+          <SectionHeading eyebrow="البرامج" title="كل البرامج في مكان واحد" subtitle="تسويق إلكتروني، ذكاء اصطناعي، وإدارة أعمال: اختر مسارك وابدأ." />
         </Reveal>
 
         <div className="mt-12">
@@ -74,7 +75,7 @@ export function Home() {
 
         <div className="mt-10 text-center">
           <Link to="/courses" className={btn("outline", "lg")}>
-            تصفّح المتجر بالكامل <ArrowLeft className="size-5" />
+            تصفّح كل البرامج <ArrowLeft className="size-5" />
           </Link>
         </div>
       </section>
@@ -165,6 +166,13 @@ export function Home() {
         </section>
       )}
 
+      {/* طرق الدفع */}
+      <section id="payment" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-4 md:px-8">
+        <Reveal>
+          <PaymentMethods />
+        </Reveal>
+      </section>
+
       {/* الأسئلة الشائعة */}
       <section id="faq" className="mx-auto max-w-3xl scroll-mt-24 px-4 py-20 md:px-8 md:py-28">
         <Reveal>
@@ -186,11 +194,11 @@ export function Home() {
               جاهز تبدأ رحلتك اليوم؟
             </h2>
             <p className="relative mx-auto mt-5 max-w-xl text-lg leading-8 opacity-90">
-              اختر الكورس المناسب لهدفك، أو راسلنا ونساعدك في اختيار الأنسب.
+              اختر البرنامج المناسب لهدفك، أو راسلنا ونساعدك في اختيار الأنسب.
             </p>
             <div className="relative mt-8 flex flex-wrap justify-center gap-3">
               <Link to="/courses" className={btn("gold", "lg")}>
-                تصفّح الكورسات <ArrowLeft className="size-5" />
+                تصفّح البرامج <ArrowLeft className="size-5" />
               </Link>
               <a
                 href={`https://wa.me/${siteConfig.whatsappNumber}`}

@@ -9,7 +9,7 @@ export function StatsBar() {
   const lessons = courses.reduce((sum, course) => sum + countLessons(course), 0);
 
   const items: { value: number; label: string; decimals?: number; suffix?: string }[] = [
-    { value: courses.length, label: "كورس احترافي" },
+    { value: courses.length, label: "برنامج تدريبي" },
     { value: lessons, label: "درس تطبيقي" },
   ];
   if (siteConfig.stats.students) items.push({ value: siteConfig.stats.students, label: "متدرب", suffix: "+" });

@@ -1,6 +1,6 @@
 import { BookOpen, Check, Clock, Eye, ShoppingBag, Signal } from "lucide-react";
 import { useStore } from "../context/StoreContext";
-import { countLessons, discountPercent, formatPrice } from "../lib/format";
+import { countLessons, coursePrice, formatPrice, lessonsLabel } from "../lib/format";
 import { Link } from "../lib/router";
 import type { Course } from "../types";
 import { CourseCover } from "./CourseCover";
@@ -9,7 +9,7 @@ import { btn } from "./ui";
 export function CourseCard({ course }: { course: Course }) {
   const { currency, addToCart, has, openQuickView, setCartOpen } = useStore();
   const inCart = has(course.id);
-  const pct = discountPercent(course.price, course.oldPrice);
+  const price = coursePrice(course, currency);
 
   return (
     <article className="group card-interactive flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-cream-2/70 backdrop-blur-sm shadow-soft">
@@ -17,11 +17,6 @@ export function CourseCard({ course }: { course: Course }) {
         <Link to={`/courses/${course.slug}`} aria-label={course.title} className="block overflow-hidden">
           <CourseCover course={course} className="aspect-[16/10] transition-transform duration-700 ease-out group-hover:scale-108" />
         </Link>
-        {pct > 0 && (
-          <span className="absolute top-3 end-3 rounded-full bg-linear-to-r from-[#FF6B00] to-[#EA580C] px-3.5 py-1 text-xs font-black text-white shadow-[0_4px_16px_rgba(234,88,12,0.5)]">
-            خصم {pct}%
-          </span>
-        )}
         <button
           type="button"
           onClick={() => openQuickView(course.id)}
@@ -44,24 +39,25 @@ export function CourseCard({ course }: { course: Course }) {
 
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-soft">
           <li className="flex items-center gap-1.5 font-medium">
-            <BookOpen className="size-3.5 text-[#EA580C]" /> {countLessons(course)} درساً
+            <BookOpen className="size-3.5 text-[#EA580C]" /> {lessonsLabel(countLessons(course))}
           </li>
           <li className="flex items-center gap-1.5 font-medium">
             <Clock className="size-3.5 text-brand" /> {course.duration}
           </li>
           <li className="flex items-center gap-1.5 font-medium">
-            <Signal className="size-3.5 text-[#EA580C]" /> {course.level}
+            <Signal className="size-3.5 text-[#EA580C]" /> {course.format}
           </li>
         </ul>
 
         <div className="flex items-end justify-between gap-3 border-t border-line/80 pt-4">
           <div>
-            {course.oldPrice && course.oldPrice > course.price && (
-              <div className="text-xs text-ink-soft/75 line-through">{formatPrice(course.oldPrice, currency)}</div>
+            {price != null ? (
+              <div className="font-display text-xl font-black text-transparent bg-clip-text bg-linear-to-r from-brand via-[#8B5CF6] to-[#EA580C]">
+                {formatPrice(price, currency)}
+              </div>
+            ) : (
+              <div className="text-sm font-bold text-ink-soft">لا يوجد سعر بـ{currency.label}</div>
             )}
-            <div className="font-display text-xl font-black text-transparent bg-clip-text bg-linear-to-r from-brand via-[#8B5CF6] to-[#EA580C]">
-              {formatPrice(course.price, currency)}
-            </div>
           </div>
           {inCart ? (
             <button type="button" onClick={() => setCartOpen(true)} className={btn("outline", "sm")}>

@@ -70,9 +70,27 @@ export async function saveCoursesToDB(courses: Course[]): Promise<void> {
 
 /* ───────────── إعدادات الموقع ───────────── */
 
+/** يدمج الإعدادات المحفوظة فوق الافتراضية حتى لا تختفي حقول جديدة أُضيفت بعد الحفظ */
+export function mergeSiteConfig(stored: Partial<SiteConfigType> | null | undefined): SiteConfigType {
+  const raw = (stored ?? {}) as Partial<SiteConfigType>;
+  return {
+    ...defaultSiteConfig,
+    ...raw,
+    payment: {
+      ...defaultSiteConfig.payment,
+      ...(raw.payment ?? {}),
+      visa: { ...defaultSiteConfig.payment.visa, ...(raw.payment?.visa ?? {}) },
+      vodafoneCash: { ...defaultSiteConfig.payment.vodafoneCash, ...(raw.payment?.vodafoneCash ?? {}) },
+      instapay: { ...defaultSiteConfig.payment.instapay, ...(raw.payment?.instapay ?? {}) },
+      notes: raw.payment?.notes ?? defaultSiteConfig.payment.notes,
+    },
+    instructor: { ...defaultSiteConfig.instructor, ...(raw.instructor ?? {}) },
+  };
+}
+
 export async function fetchSiteConfig(): Promise<SiteConfigType> {
   if (!supabase) {
-    return readJSON<SiteConfigType>(CONFIG_CACHE_KEY, defaultSiteConfig);
+    return mergeSiteConfig(readJSON<Partial<SiteConfigType>>(CONFIG_CACHE_KEY, defaultSiteConfig));
   }
 
   try {
@@ -83,14 +101,14 @@ export async function fetchSiteConfig(): Promise<SiteConfigType> {
       .maybeSingle();
 
     if (error || !data?.value) {
-      return readJSON<SiteConfigType>(CONFIG_CACHE_KEY, defaultSiteConfig);
+      return mergeSiteConfig(readJSON<Partial<SiteConfigType>>(CONFIG_CACHE_KEY, defaultSiteConfig));
     }
 
-    const fetched = { ...defaultSiteConfig, ...(data.value as Partial<SiteConfigType>) };
+    const fetched = mergeSiteConfig(data.value as Partial<SiteConfigType>);
     writeJSON(CONFIG_CACHE_KEY, fetched);
     return fetched;
   } catch {
-    return readJSON<SiteConfigType>(CONFIG_CACHE_KEY, defaultSiteConfig);
+    return mergeSiteConfig(readJSON<Partial<SiteConfigType>>(CONFIG_CACHE_KEY, defaultSiteConfig));
   }
 }
 

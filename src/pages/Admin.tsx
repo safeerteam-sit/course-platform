@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import {
   CircleCheck,
   CircleX,
+  Clapperboard,
   Clock,
   CreditCard,
   ExternalLink,
@@ -49,7 +50,8 @@ import {
   type AdminState,
 } from "../lib/orders";
 import { Link } from "../lib/router";
-import type { CategoryId, Course, CoverIcon, Order, OrderStatus, Testimonial, Unit } from "../types";
+import { fetchAdminViews, isPlaybackConfigured, playbackApiBase, type AdminViewRow } from "../lib/playback";
+import type { CategoryId, Course, CoverIcon, Lesson, Order, OrderStatus, Testimonial, Unit } from "../types";
 
 const inputClass =
   "w-full rounded-2xl border border-line bg-cream px-4 py-3 text-[15px] placeholder:text-ink-soft/60 focus:border-brand focus:outline-none transition-colors";
@@ -62,7 +64,7 @@ const statusMeta: Record<OrderStatus, { label: string; chip: string }> = {
   rejected: { label: "مرفوض", chip: "bg-[#f6e0da] text-[#8a3523]" },
 };
 
-const methodLabel = { vodafone_cash: "فودافون كاش", instapay: "إنستاباي" } as const;
+const methodLabel = { visa: "فيزا / بطاقة", vodafone_cash: "فودافون كاش", instapay: "إنستاباي" } as const;
 
 function StatusChip({ status }: { status: OrderStatus }) {
   return (
@@ -80,7 +82,7 @@ function money(n: number): string {
   return `${n.toLocaleString("en-US")} ج.م`;
 }
 
-type AdminTab = "orders" | "courses" | "site" | "payment" | "instructor" | "testimonials" | "faqs";
+type AdminTab = "orders" | "courses" | "videos" | "site" | "payment" | "instructor" | "testimonials" | "faqs";
 
 /* ═════════════════════════ الصفحة الرئيسية ═════════════════════════ */
 
@@ -355,7 +357,13 @@ function Dashboard({ demo, email, onSignOut }: { demo: boolean; email: string; o
             active={activeTab === "courses"}
             onClick={() => setActiveTab("courses")}
             icon={<GraduationCap className="size-4" />}
-            label={`إدارة الكورسات (${courses.length})`}
+            label={`إدارة البرامج (${courses.length})`}
+          />
+          <TabButton
+            active={activeTab === "videos"}
+            onClick={() => setActiveTab("videos")}
+            icon={<Clapperboard className="size-4" />}
+            label="الدروس والفيديو"
           />
           <TabButton
             active={activeTab === "site"}
@@ -410,10 +418,12 @@ function Dashboard({ demo, email, onSignOut }: { demo: boolean; email: string; o
             onUpdate={async (updated) => {
               setCourses(updated);
               await saveCoursesToDB(updated);
-              showToast("تم حفظ الكورسات بنجاح!");
+              showToast("تم حفظ البرامج بنجاح!");
             }}
           />
         )}
+
+        {activeTab === "videos" && <VideosTab courses={courses} />}
 
         {activeTab === "site" && (
           <SiteConfigTab
@@ -748,7 +758,7 @@ function OrderReviewModal({
   };
 
   const whatsappLink = `https://wa.me/${toWhatsappNumber(order.phone)}?text=${encodeURIComponent(
-    `أهلاً بك أستاذ ${order.customer_name} في شركة سفير للتسويق والتدريب.\nبخصوص طلبك رقم (${order.code}) لكورسات: ${order.items
+    `أهلاً بك أستاذ ${order.customer_name} في ${siteConfig.name}.\nبخصوص طلبك رقم (${order.code}) لكورسات: ${order.items
       .map((i) => i.title)
       .join("، ")}...`
   )}`;
@@ -897,24 +907,25 @@ function CoursesTab({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const startNewCourse = () => {
+    const stamp = Date.now();
     const newCourse: Course = {
-      id: `course-${Date.now()}`,
-      slug: `new-course-${Date.now()}`,
+      id: `course-${stamp}`,
+      slug: `new-course-${stamp}`,
       title: "",
       shortDescription: "",
       longDescription: [""],
       category: "marketing",
-      price: 1999,
-      oldPrice: 3499,
-      duration: "10 ساعات",
-      level: "جميع المستويات",
+      price: 0,
+      prices: { SAR: 0, AED: 0 },
+      duration: "المدة تُعلن عند التسجيل",
+      format: "أونلاين",
       featured: false,
-      features: ["تطبيق عملي خطوة بخطوة", "متابعة دورية عبر واتساب"],
-      outcomes: ["احتراف أدوات التسويق الحديث", "زيادة المبيعات والعائد المالي"],
+      features: ["جلسة سابقة من جلسات الشركة"],
+      outcomes: [],
       curriculum: [
         {
-          title: "الوحدة الأولى: الأساسيات والمدخل العملي",
-          lessons: ["مقدمة في المسار التدريبي", "تهيئة الأدوات وإعداد خطة العمل"],
+          title: "الوحدة الأولى",
+          lessons: [{ id: `l-${stamp}`, title: "الدرس الأول" }],
         },
       ],
       theme: { from: "#7C3AED", to: "#FF6B00", icon: "sparkles" },
@@ -933,14 +944,14 @@ function CoursesTab({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-black text-ink">الكورسات المتاحة على المنصة</h2>
+          <h2 className="font-display text-xl font-black text-ink">البرامج المتاحة على المنصة</h2>
           <p className="text-xs text-ink-soft mt-1">
-            أضف أو عدّل أي كورس، المناهج والوحدات، والأسعار. التعديل ينعكس مباشرة على المتجر وصفحات الكورسات.
+            أضف أو عدّل أي برنامج، المناهج والوحدات، والأسعار. التعديل ينعكس مباشرة على المتجر وصفحات البرامج.
           </p>
         </div>
         <button type="button" onClick={startNewCourse} className={btn("primary", "md", "gap-2")}>
           <Plus className="size-4" />
-          إضافة كورس جديد
+          إضافة برنامج جديد
         </button>
       </div>
 
@@ -977,20 +988,23 @@ function CoursesTab({
                 </p>
 
                 <div className="mt-4 flex items-center justify-between text-xs text-ink-soft border-t border-line/60 pt-3">
-                  <span>المدة: {course.duration}</span>
+                  <span>{course.format} · {course.duration}</span>
                   <span>{course.curriculum.length} وحدات تدريبية</span>
                 </div>
 
-                <div className="mt-2 flex items-baseline gap-2">
+                <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-display text-lg font-black text-brand">{money(course.price)}</span>
-                  {course.oldPrice && (
-                    <span className="text-xs text-ink-soft line-through">{money(course.oldPrice)}</span>
+                  {course.prices.SAR != null && (
+                    <span className="text-xs text-ink-soft">{course.prices.SAR.toLocaleString("en-US")} ر.س</span>
+                  )}
+                  {course.prices.AED != null && (
+                    <span className="text-xs text-ink-soft">{course.prices.AED.toLocaleString("en-US")} د.إ</span>
                   )}
                 </div>
               </div>
 
               <div className="mt-5 flex items-center justify-between gap-2 border-t border-line pt-3">
-                <Link to={`/course/${course.slug}`} className={btn("ghost", "sm", "text-xs gap-1")}>
+                <Link to={`/courses/${course.slug}`} className={btn("ghost", "sm", "text-xs gap-1")}>
                   <ExternalLink className="size-3.5" />
                   معاينة
                 </Link>
@@ -1100,7 +1114,7 @@ function CourseEditModal({
   const addUnit = () => {
     const updated: Unit[] = [
       ...data.curriculum,
-      { title: `الوحدة الجديدة ${data.curriculum.length + 1}`, lessons: ["الدرس الأول"] },
+      { title: `الوحدة الجديدة ${data.curriculum.length + 1}`, lessons: [{ id: `l-${Date.now()}`, title: "الدرس الأول" }] },
     ];
     setData({ ...data, curriculum: updated });
   };
@@ -1118,7 +1132,8 @@ function CourseEditModal({
 
   const addLesson = (unitIndex: number) => {
     const updated = [...data.curriculum];
-    updated[unitIndex].lessons.push(`درس جديد ${updated[unitIndex].lessons.length + 1}`);
+    const stamp = Date.now();
+    updated[unitIndex].lessons.push({ id: `l-${stamp}`, title: `درس جديد ${updated[unitIndex].lessons.length + 1}` });
     setData({ ...data, curriculum: updated });
   };
 
@@ -1128,9 +1143,9 @@ function CourseEditModal({
     setData({ ...data, curriculum: updated });
   };
 
-  const updateLessonTitle = (unitIndex: number, lessonIndex: number, text: string) => {
+  const updateLesson = (unitIndex: number, lessonIndex: number, patch: Partial<Lesson>) => {
     const updated = [...data.curriculum];
-    updated[unitIndex].lessons[lessonIndex] = text;
+    updated[unitIndex].lessons[lessonIndex] = { ...updated[unitIndex].lessons[lessonIndex], ...patch };
     setData({ ...data, curriculum: updated });
   };
 
@@ -1146,14 +1161,14 @@ function CourseEditModal({
         </button>
 
         <h2 className="font-display text-2xl font-black text-ink">
-          {isNew ? "إضافة كورس جديد للمنصة" : `تعديل كورس: ${course.title}`}
+          {isNew ? "إضافة برنامج جديد للمنصة" : `تعديل كورس: ${course.title}`}
         </h2>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-6">
           {/* البيانات الأساسية */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label className={labelClass}>عنوان الكورس (العربي):</label>
+              <label className={labelClass}>عنوان البرنامج (العربي):</label>
               <input
                 type="text"
                 required
@@ -1177,7 +1192,7 @@ function CourseEditModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className={labelClass}>التصنيف / المسار:</label>
               <select
@@ -1191,7 +1206,7 @@ function CourseEditModal({
               </select>
             </div>
             <div>
-              <label className={labelClass}>السعر الحالي (ج.م):</label>
+              <label className={labelClass}>السعر (ج.م):</label>
               <input
                 type="number"
                 required
@@ -1202,40 +1217,66 @@ function CourseEditModal({
               />
             </div>
             <div>
-              <label className={labelClass}>السعر قبل الخصم (اختياري):</label>
-              <input
-                type="number"
-                min={0}
-                value={data.oldPrice ?? ""}
-                onChange={(e) => setData({ ...data, oldPrice: e.target.value ? Number(e.target.value) : undefined })}
-                className={inputClass}
-                placeholder="مثال: 3500"
-              />
-            </div>
-            <div>
-              <label className={labelClass}>مدة الكورس:</label>
+              <label className={labelClass}>مدة البرنامج:</label>
               <input
                 type="text"
                 value={data.duration}
                 onChange={(e) => setData({ ...data, duration: e.target.value })}
                 className={inputClass}
-                placeholder="12 ساعة"
+                placeholder="15 ساعة — 5 محاضرات"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className={labelClass}>المستوى التدريبي:</label>
+              <label className={labelClass}>السعر (ر.س):</label>
               <input
-                type="text"
-                value={data.level}
-                onChange={(e) => setData({ ...data, level: e.target.value })}
+                type="number"
+                min={0}
+                value={data.prices.SAR ?? ""}
+                onChange={(e) =>
+                  setData({
+                    ...data,
+                    prices: { ...data.prices, SAR: e.target.value === "" ? undefined : Number(e.target.value) },
+                  })
+                }
                 className={inputClass}
-                placeholder="من المبتدئ إلى المحترف"
               />
             </div>
-            <div className="flex items-center gap-3 pt-6">
+            <div>
+              <label className={labelClass}>السعر (د.إ):</label>
+              <input
+                type="number"
+                min={0}
+                value={data.prices.AED ?? ""}
+                onChange={(e) =>
+                  setData({
+                    ...data,
+                    prices: { ...data.prices, AED: e.target.value === "" ? undefined : Number(e.target.value) },
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>صيغة الحضور:</label>
+              <input
+                type="text"
+                value={data.format}
+                onChange={(e) => setData({ ...data, format: e.target.value })}
+                className={inputClass}
+                placeholder="أونلاين أو حضوريًا"
+              />
+            </div>
+          </div>
+
+          <p className="text-xs leading-6 text-ink-soft">
+            كل عملة لها سعرها المكتوب يدوياً ولا تُحوَّل من الجنيه. اترك خانة العملة فارغة إذا لم يكن للبرنامج سعر معلن بها.
+          </p>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex items-center gap-3 pt-2">
               <input
                 type="checkbox"
                 id="featured_cb"
@@ -1244,7 +1285,7 @@ function CourseEditModal({
                 className="size-5 rounded border-line text-brand focus:ring-brand"
               />
               <label htmlFor="featured_cb" className="text-sm font-bold text-ink cursor-pointer">
-                تمييز الكورس كـ (كورس مميز / الأكثر طلباً) في الصفحة الرئيسية
+                تمييز البرنامج كـ (برنامج مميز / الأكثر طلباً) في الصفحة الرئيسية
               </label>
             </div>
           </div>
@@ -1262,7 +1303,7 @@ function CourseEditModal({
           </div>
 
           <div>
-            <label className={labelClass}>الوصف المفصل (فقرات تظهر في صفحة الكورس):</label>
+            <label className={labelClass}>الوصف المفصل (فقرات تظهر في صفحة البرنامج):</label>
             <textarea
               rows={3}
               value={data.longDescription.join("\n\n")}
@@ -1280,7 +1321,7 @@ function CourseEditModal({
           {/* مميزات ومخرجات الكورس */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-2xl border border-line bg-cream-2/50 p-4">
-              <label className={labelClass}>مميزات الكورس (ميزة في كل سطر):</label>
+              <label className={labelClass}>مميزات البرنامج (ميزة في كل سطر):</label>
               <textarea
                 rows={4}
                 value={data.features.join("\n")}
@@ -1295,7 +1336,7 @@ function CourseEditModal({
               />
             </div>
             <div className="rounded-2xl border border-line bg-cream-2/50 p-4">
-              <label className={labelClass}>ما ستتعلمه في الكورس (مخرج في كل سطر):</label>
+              <label className={labelClass}>ما ستتعلمه في البرنامج (مخرج في كل سطر):</label>
               <textarea
                 rows={4}
                 value={data.outcomes.join("\n")}
@@ -1316,7 +1357,7 @@ function CourseEditModal({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-display text-base font-black text-ink">المنهج والوحدات التدريبية (Curriculum)</h3>
-                <p className="text-xs text-ink-soft">قسّم الكورس إلى وحدات وأضف الدروس بداخل كل وحدة.</p>
+                <p className="text-xs text-ink-soft">قسّم البرنامج إلى وحدات وأضف الدروس بداخل كل وحدة.</p>
               </div>
               <button type="button" onClick={addUnit} className={btn("secondary", "sm", "text-xs gap-1")}>
                 <Plus className="size-3.5" />
@@ -1348,21 +1389,43 @@ function CourseEditModal({
                   {/* الدروس التابعة للوحدة */}
                   <div className="space-y-2 ps-3 border-s-2 border-brand/30">
                     {unit.lessons.map((lesson, lIdx) => (
-                      <div key={lIdx} className="flex items-center gap-2">
-                        <span className="text-xs text-ink-soft/80">{lIdx + 1}.</span>
-                        <input
-                          type="text"
-                          value={lesson}
-                          onChange={(e) => updateLessonTitle(uIdx, lIdx, e.target.value)}
-                          className="w-full text-xs bg-cream-2 rounded-lg px-2.5 py-1.5 border border-line/60 focus:border-brand focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => removeLesson(uIdx, lIdx)}
-                          className="text-ink-soft hover:text-red-500 p-1"
-                        >
-                          <X className="size-3.5" />
-                        </button>
+                      <div key={lesson.id} className="rounded-xl border border-line/60 bg-cream-2/60 p-2 space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-ink-soft/80">{lIdx + 1}.</span>
+                          <input
+                            type="text"
+                            value={lesson.title}
+                            onChange={(e) => updateLesson(uIdx, lIdx, { title: e.target.value })}
+                            className="w-full text-xs bg-cream rounded-lg px-2.5 py-1.5 border border-line/60 focus:border-brand focus:outline-none"
+                            placeholder="عنوان الدرس"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeLesson(uIdx, lIdx)}
+                            className="text-ink-soft hover:text-red-500 p-1"
+                            aria-label={`حذف الدرس ${lesson.title}`}
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 ps-5">
+                          <span className="text-[10px] font-bold text-ink-soft">ملف الفيديو:</span>
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={lesson.videoKey ?? ""}
+                            onChange={(e) => updateLesson(uIdx, lIdx, { videoKey: e.target.value })}
+                            className="min-w-0 flex-1 text-[11px] bg-cream rounded-lg px-2 py-1 border border-line/60 text-start focus:border-brand focus:outline-none"
+                            placeholder="ai-business/lec-01.mp4"
+                          />
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              lesson.videoKey ? "bg-brand-tint text-brand" : "bg-cream-3 text-ink-soft"
+                            }`}
+                          >
+                            {lesson.videoKey ? "مرتبط" : "بانتظار الرفع"}
+                          </span>
+                        </div>
                       </div>
                     ))}
                     <button
@@ -1422,10 +1485,129 @@ function CourseEditModal({
               إلغاء
             </button>
             <button type="submit" disabled={saving} className={btn("primary", "md", "min-w-[120px]")}>
-              {saving ? <LoaderCircle className="size-4 animate-spin" /> : "حفظ الكورس"}
+              {saving ? <LoaderCircle className="size-4 animate-spin" /> : "حفظ البرنامج"}
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  );
+}
+
+/* ═════════════════════════ تبويب الدروس والفيديو ═════════════════════════ */
+
+function VideosTab({ courses }: { courses: Course[] }) {
+  const rows = useMemo(
+    () =>
+      courses.flatMap((course) =>
+        course.curriculum.flatMap((unit) =>
+          unit.lessons.map((lesson) => ({ course, unit: unit.title, lesson })),
+        ),
+      ),
+    [courses],
+  );
+
+  const bound = rows.filter((row) => Boolean(row.lesson.videoKey)).length;
+  const [views, setViews] = useState<AdminViewRow[] | null>(null);
+  const [viewsError, setViewsError] = useState<string | null>(null);
+  const [loadingViews, setLoadingViews] = useState(false);
+
+  const loadViews = async () => {
+    setLoadingViews(true);
+    setViewsError(null);
+    try {
+      setViews(await fetchAdminViews(50));
+    } catch (e) {
+      setViewsError(e instanceof Error ? e.message : "تعذّر تحميل سجل المشاهدات.");
+    } finally {
+      setLoadingViews(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="font-display text-xl font-black text-ink">الدروس والفيديو</h2>
+        <p className="mt-1 text-xs leading-6 text-ink-soft">
+          كل درس له ملف فيديو واحد في مخزن الوسائط. الدروس التي لم يُرفع لها ملف تعمل في الموقع بعيّنة تجريبية معلَّمة.
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard label="إجمالي الدروس" value={String(rows.length)} sub="على كل البرامج" />
+        <StatCard label="مرتبطة بفيديو" value={String(bound)} sub="جاهزة للبث" accent="#16a34a" />
+        <StatCard label="بانتظار رفع الفيديو" value={String(rows.length - bound)} sub="تعمل بعيّنة تجريبية" accent="#ea580c" />
+      </div>
+
+      <div className="rounded-3xl border border-line bg-cream-2/50 p-5">
+        <h3 className="font-display text-base font-black text-ink">كيف يعمل تشغيل الدروس</h3>
+        <ul className="mt-3 space-y-2 text-xs leading-6 text-ink-soft">
+          <li>• الطالب لا يرى رابطاً دائماً للفيديو: كل تشغيل يطلب رابطاً موقّعاً قصير العمر من خادم البث.</li>
+          <li>• الخادم يتحقق من استحقاق الحساب للبرنامج، ويسمح بجلسة مشاهدة واحدة لكل حساب.</li>
+          <li>• عدد المشاهدات محدود أسبوعياً لكل درس، ويُسجَّل كل تشغيل في قاعدة سجل المشاهدات.</li>
+          <li>• حالة الربط: {isPlaybackConfigured ? `مضبوط على ${playbackApiBase}` : "غير مضبوط بعد، والموقع يعمل في الوضع التجريبي"}.</li>
+        </ul>
+      </div>
+
+      <div className="overflow-hidden rounded-3xl border border-line">
+        <table className="w-full text-start text-xs">
+          <thead className="bg-cream-2/80 text-ink-soft">
+            <tr>
+              <th className="px-4 py-3 text-start font-bold">البرنامج</th>
+              <th className="px-4 py-3 text-start font-bold">الدرس</th>
+              <th className="hidden px-4 py-3 text-start font-bold md:table-cell">معرّف الدرس</th>
+              <th className="px-4 py-3 text-start font-bold">ملف الفيديو</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line bg-cream">
+            {rows.map((row) => (
+              <tr key={`${row.course.id}-${row.lesson.id}`}>
+                <td className="px-4 py-3 font-semibold text-ink">{row.course.title}</td>
+                <td className="px-4 py-3 text-ink-soft">{row.lesson.title}</td>
+                <td dir="ltr" className="hidden px-4 py-3 text-start font-mono text-[11px] text-ink-soft md:table-cell">
+                  {row.course.slug}/{row.lesson.id}
+                </td>
+                <td className="px-4 py-3">
+                  {row.lesson.videoKey ? (
+                    <span dir="ltr" className="block text-start font-mono text-[11px] text-ink-soft">
+                      {row.lesson.videoKey}
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-cream-3 px-2 py-0.5 font-bold text-ink-soft">بانتظار الرفع</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="rounded-3xl border border-line bg-cream-2/50 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-display text-base font-black text-ink">آخر المشاهدات</h3>
+          <button type="button" onClick={loadViews} disabled={loadingViews} className={btn("secondary", "sm", "gap-1.5 text-xs")}>
+            {loadingViews ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+            عرض السجل
+          </button>
+        </div>
+
+        {viewsError && <p className="mt-3 rounded-2xl bg-gold-tint px-4 py-2.5 text-xs leading-6 text-gold-ink">{viewsError}</p>}
+
+        {views && views.length === 0 && !viewsError && (
+          <p className="mt-3 text-xs text-ink-soft">لا توجد مشاهدات مسجّلة بعد.</p>
+        )}
+
+        {views && views.length > 0 && (
+          <ul className="mt-3 divide-y divide-line/70 text-xs">
+            {views.map((view, index) => (
+              <li key={`${view.lessonId}-${view.startedAt}-${index}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="text-ink-soft">{view.userEmail ?? "—"}</span>
+                <span dir="ltr" className="font-mono text-[11px] text-ink-soft">{view.lessonId}</span>
+                <span className="text-ink-soft">{new Date(view.startedAt).toLocaleString("ar-EG")}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
@@ -1571,6 +1753,63 @@ function SiteConfigTab({
 
 /* ═════════════════════════ تبويب بيانات وطرق الدفع ═════════════════════════ */
 
+/* ═════════════════════════ التحقق من بيانات الدفع ═════════════════════════ */
+
+const phoneOk = (value: string) => /^(?:\+?20)?0?1[0125]\d{8}$/.test(value.replace(/[\s\-()]/g, ""));
+
+/** أخطاء تمنع الحفظ: قيمة مكتوبة لكنها غير صحيحة */
+function validatePaymentConfig(c: SiteConfigType): string[] {
+  const problems: string[] = [];
+
+  const vodafone = c.payment.vodafoneCash.number.trim();
+  if (vodafone && !phoneOk(vodafone)) {
+    problems.push("رقم فودافون كاش غير صحيح: اكتبه ١١ رقماً يبدأ بـ 010 أو 011 أو 012 أو 015.");
+  }
+
+  const ipa = c.payment.instapay.address.trim();
+  if (ipa && !/^[^\s@]+@[^\s@]+$/.test(ipa)) {
+    problems.push("عنوان إنستاباي (IPA) غير صحيح: يجب أن يكون بالشكل name@instapay.");
+  }
+
+  const ipPhone = c.payment.instapay.phone.trim();
+  if (ipPhone && !phoneOk(ipPhone)) {
+    problems.push("رقم الهاتف المرتبط بإنستاباي غير صحيح.");
+  }
+
+  const link = c.payment.visa.link.trim();
+  if (link && !/^https:\/\/\S+$/i.test(link)) {
+    problems.push("رابط الدفع بالبطاقة يجب أن يبدأ بـ https://");
+  }
+
+  const whatsapp = c.whatsappNumber.replace(/\D/g, "");
+  if (!/^\d{10,15}$/.test(whatsapp)) {
+    problems.push("رقم واتساب الموقع غير صحيح: اكتبه بالصيغة الدولية بدون + مثل 201149766955.");
+  }
+
+  return problems;
+}
+
+/** تنبيهات لا تمنع الحفظ: خانة فاضية معناها أن هذه الطريقة لن تظهر للعملاء */
+function paymentWarnings(c: SiteConfigType): string[] {
+  const warnings: string[] = [];
+  if (!c.payment.vodafoneCash.number.trim()) {
+    warnings.push("رقم فودافون كاش فاضي، فلن تظهر طريقة فودافون كاش للعملاء.");
+  }
+  if (!c.payment.instapay.address.trim()) {
+    warnings.push("عنوان إنستاباي فاضي، فلن تظهر طريقة إنستاباي للعملاء.");
+  }
+  if (!c.payment.visa.link.trim()) {
+    warnings.push("رابط الدفع بالبطاقة فاضي، فلن تظهر طريقة الفيزا للعملاء.");
+  }
+  if (!c.payment.vodafoneCash.holder.trim() && c.payment.vodafoneCash.number.trim()) {
+    warnings.push("اسم صاحب محفظة فودافون كاش غير مكتوب، والعميل يحتاج الاسم للتأكد من الرقم.");
+  }
+  if (!c.payment.instapay.holder.trim() && c.payment.instapay.address.trim()) {
+    warnings.push("اسم حساب إنستاباي غير مكتوب، والعميل يحتاج الاسم للتأكد من العنوان.");
+  }
+  return warnings;
+}
+
 function PaymentTab({
   config,
   onSave,
@@ -1580,6 +1819,7 @@ function PaymentTab({
 }) {
   const [data, setData] = useState<SiteConfigType>({ ...config });
   const [saving, setSaving] = useState(false);
+  const [problems, setProblems] = useState<string[]>([]);
 
   useEffect(() => {
     setData({ ...config });
@@ -1587,6 +1827,12 @@ function PaymentTab({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const errors = validatePaymentConfig(data);
+    if (errors.length > 0) {
+      setProblems(errors);
+      return;
+    }
+    setProblems([]);
     setSaving(true);
     try {
       await onSave(data);
@@ -1595,8 +1841,62 @@ function PaymentTab({
     }
   };
 
+  const warnings = paymentWarnings(data);
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="rounded-3xl border border-line bg-cream-2/70 p-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-blue-700 text-white font-bold text-xs">
+            VS
+          </span>
+          <div>
+            <h3 className="font-display text-lg font-black text-ink">الدفع بالبطاقة (فيزا / ماستركارد)</h3>
+            <p className="text-xs text-ink-soft">رابط الدفع الآمن الذي يفتحه العميل ويدفع عليه بالبطاقة.</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label className={labelClass}>رابط الدفع بالبطاقة:</label>
+            <input
+              type="url"
+              dir="ltr"
+              value={data.payment.visa.link}
+              onChange={(e) =>
+                setData({
+                  ...data,
+                  payment: {
+                    ...data.payment,
+                    visa: { ...data.payment.visa, link: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+              placeholder="https://..."
+            />
+          </div>
+          <div>
+            <label className={labelClass}>اسم المتجر كما يظهر على صفحة الدفع (اختياري):</label>
+            <input
+              type="text"
+              value={data.payment.visa.merchant}
+              onChange={(e) =>
+                setData({
+                  ...data,
+                  payment: {
+                    ...data.payment,
+                    visa: { ...data.payment.visa, merchant: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+              placeholder="سفير لتطوير الأعمال والتسويق"
+            />
+          </div>
+        </div>
+      </div>
+
       <div className="rounded-3xl border border-line bg-cream-2/70 p-6 space-y-4">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-red-600 text-white font-bold text-xs">
@@ -1738,6 +2038,31 @@ function PaymentTab({
         />
       </div>
 
+      {(problems.length > 0 || warnings.length > 0) && (
+        <div className="space-y-3">
+          {problems.length > 0 && (
+            <div role="alert" className="rounded-3xl bg-[#f6e0da] p-5 text-sm leading-7 text-[#8a3523]">
+              <p className="font-bold">لم يُحفظ شيء. صحّح الحقول التالية أولاً:</p>
+              <ul className="mt-2 list-disc space-y-1 pe-5">
+                {problems.map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {warnings.length > 0 && (
+            <div className="rounded-3xl bg-gold-tint p-5 text-sm leading-7 text-gold-ink">
+              <p className="font-bold">تنبيه، الحفظ مسموح:</p>
+              <ul className="mt-2 list-disc space-y-1 pe-5">
+                {warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex justify-end">
         <button type="submit" disabled={saving} className={btn("primary", "lg", "min-w-[150px]")}>
           {saving ? <LoaderCircle className="size-5 animate-spin" /> : "حفظ بيانات الدفع"}
@@ -1778,7 +2103,7 @@ function InstructorTab({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="rounded-3xl border border-line bg-cream-2/70 p-6 space-y-4">
-        <h3 className="font-display text-lg font-black text-ink">الملف التعريفي للمحاضر (د. أحمد حسين)</h3>
+        <h3 className="font-display text-lg font-black text-ink">الملف التعريفي للمحاضر (دكتور أحمد حسين عبدالله)</h3>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>

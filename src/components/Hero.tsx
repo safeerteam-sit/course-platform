@@ -28,12 +28,12 @@ export function Hero() {
           </h1>
 
           <p className="mt-6 max-w-xl text-lg leading-9 text-ink-soft">
-            كورسات عملية تأخذك خطوة بخطوة داخل عالم التسويق الرقمي الحديث وحلول الذكاء الاصطناعي لإدارة الأعمال وصناعة المحتوى، بإشراف وتدريب مباشر.
+            برامج عملية تأخذك خطوة بخطوة داخل عالم التسويق الرقمي الحديث وحلول الذكاء الاصطناعي لإدارة الأعمال وصناعة المحتوى، بإشراف وتدريب مباشر.
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/courses" className={btn("gradient", "lg")}>
-              استكشف الكورسات <ArrowLeft className="size-5" />
+              استكشف البرامج <ArrowLeft className="size-5" />
             </Link>
             <Link to="/instructor" className={btn("secondary", "lg")}>
               <UserRound className="size-5 text-[#EA580C]" /> تعرّف على المحاضر
@@ -41,7 +41,7 @@ export function Hero() {
           </div>
 
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink-soft">
-            {["محتوى عربي واضح", "تطبيق عملي في كل كورس", "دفع سهل بفودافون كاش وإنستاباي"].map((item) => (
+            {["محتوى عربي واضح", "تطبيق عملي في كل برنامج", "دفع بفيزا أو فودافون كاش أو إنستاباي"].map((item) => (
               <li key={item} className="flex items-center gap-2">
                 <span className="grid size-5 place-items-center rounded-full bg-brand-tint text-brand">
                   <Check className="size-3" strokeWidth={3} />
@@ -66,7 +66,7 @@ export function Hero() {
                     <div className="mx-auto grid size-28 place-items-center rounded-3xl bg-white/10 ring-2 ring-white/25 backdrop-blur-md shadow-2xl transition-transform duration-500 hover:scale-110">
                       <UserRound className="size-16 text-[#FF8A3D]" strokeWidth={1.5} />
                     </div>
-                    <p className="mt-4 text-lg font-bold text-white tracking-wide">د. أحمد حسين</p>
+                    <p className="mt-4 text-lg font-bold text-white tracking-wide">{instructor.name}</p>
                     <p className="text-xs text-orange-300 font-semibold mt-1">مدرّب وخبير الأكاديمية</p>
                   </div>
                 </div>

@@ -1,7 +1,7 @@
 import { ArrowLeft, Check, ShoppingBag, X } from "lucide-react";
 import { useStore } from "../context/StoreContext";
 import { useEscape, useLockBodyScroll } from "../hooks/overlay";
-import { discountPercent, formatPrice } from "../lib/format";
+import { coursePrice, formatPrice } from "../lib/format";
 import { Link } from "../lib/router";
 import { CourseCover } from "./CourseCover";
 import { Badge, btn } from "./ui";
@@ -15,8 +15,8 @@ export function QuickViewModal() {
   useEscape(Boolean(course), closeQuickView);
 
   if (!course) return null;
-  const pct = discountPercent(course.price, course.oldPrice);
   const inCart = has(course.id);
+  const price = coursePrice(course, currency);
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={course.title}>
@@ -36,9 +36,8 @@ export function QuickViewModal() {
 
         <div className="space-y-5 p-6 md:p-8">
           <div className="flex flex-wrap gap-2">
-            {pct > 0 && <Badge tone="gold">خصم {pct}%</Badge>}
             <Badge tone="brand">{course.duration}</Badge>
-            <Badge tone="neutral">{course.level}</Badge>
+            <Badge tone="neutral">{course.format}</Badge>
           </div>
 
           <h3 className="font-display text-2xl leading-snug font-extrabold text-balance">{course.title}</h3>
@@ -57,9 +56,10 @@ export function QuickViewModal() {
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
             <div className="flex items-baseline gap-3">
-              <span className="font-display text-3xl font-extrabold text-brand">{formatPrice(course.price, currency)}</span>
-              {course.oldPrice && course.oldPrice > course.price && (
-                <span className="text-ink-soft line-through">{formatPrice(course.oldPrice, currency)}</span>
+              {price != null ? (
+                <span className="font-display text-3xl font-extrabold text-brand">{formatPrice(price, currency)}</span>
+              ) : (
+                <span className="font-display text-lg font-bold text-ink-soft">لا يوجد سعر بـ{currency.label}</span>
               )}
             </div>
             <div className="flex flex-wrap gap-2">

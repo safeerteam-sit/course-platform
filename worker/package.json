@@ -1,0 +1,16 @@
+{
+  "name": "safeer-playback",
+  "private": true,
+  "version": "1.0.0",
+  "description": "خادم بث الدروس: رابط موقّع قصير العمر لكل درس، تحقق من الاستحقاق، جلسة واحدة، وحد أسبوعي للمشاهدات.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute safeer-playback --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute safeer-playback --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

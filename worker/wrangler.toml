@@ -1,0 +1,38 @@
+# ═══════════════════════════════════════════════════════════════
+#  خادم بث الدروس (Cloudflare Worker)
+#  بعد إنشاء D1 و R2 ضع المعرّفات هنا، ثم: npx wrangler deploy
+# ═══════════════════════════════════════════════════════════════
+
+name = "safeer-playback"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# قاعدة البيانات: الاستحقاقات، الجلسات، وسجل المشاهدات
+[[d1_databases]]
+binding = "DB"
+database_name = "safeer-playback"
+database_id = "PUT_D1_DATABASE_ID_HERE"
+
+# مخزن الفيديو
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "safeer-media"
+
+[vars]
+# النطاقات المسموح لها بطلب الرابط الموقّع (افصل بينها بفاصلة)
+ALLOWED_ORIGINS = "https://safeerteam-sit.github.io,http://localhost:5173"
+# عدد مرات تشغيل الدرس المسموح بها لكل حساب في 7 أيام
+WEEKLY_VIEW_CAP = "5"
+# عمر الرابط الموقّع بالثواني
+URL_TTL_SECONDS = "300"
+# مدة الجلسة بدون نبضة (دقائق) قبل اعتبارها منتهية
+SESSION_TTL_MINUTES = "45"
+# ربط الجلسة بعنوان الشبكة: true يمنع استخدام الرابط من شبكة أخرى
+ENFORCE_IP_BINDING = "false"
+# بريد الإدارة لعرض سجل المشاهدات — اتركه فارغاً لتعطيله
+ADMIN_EMAILS = ""
+
+# الأسرار (لا تُكتب في هذا الملف):
+#   npx wrangler secret put PLAYBACK_SIGNING_KEY
+#   npx wrangler secret put SUPABASE_URL
+#   npx wrangler secret put SUPABASE_JWT_SECRET
